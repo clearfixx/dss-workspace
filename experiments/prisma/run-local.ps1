@@ -2,8 +2,15 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 function Invoke-Step([string]$Name, [scriptblock]$Action) {
     Write-Host "=== $Name ==="
-    & $Action 2>&1 | ForEach-Object { Write-Host $_ }
-    if ($LASTEXITCODE -ne 0) { throw "$Name failed: $LASTEXITCODE" }
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & $Action 2>&1 | ForEach-Object { Write-Host $_ }
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPreference
+    }
+    if ($exitCode -ne 0) { throw "$Name failed: $exitCode" }
 }
 Invoke-Step 'Docker engine' { docker info --format '{{.ServerVersion}}' }
 Invoke-Step 'Start isolated PostgreSQL' { docker compose -p dss-prisma-exp01 up -d --wait }
