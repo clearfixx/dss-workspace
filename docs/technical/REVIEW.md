@@ -1,7 +1,7 @@
 # DOC-02 — Foundation review
 2026-11-27. Review of product access, functional requirements, auth, architecture, logical database and README. No change to frozen stack or v1.0 scope.
 ## Required clarifications before ARCH-01
-The following are proposals, not approved product decisions:
+R-01—R-10 approved by product owner; table records accepted rules.
 | Topic | Recommended rule |
 |---|---|
 | Team project baseline | Contributor for active members; Manager only explicit grant; Viewer cannot lower baseline |
@@ -33,5 +33,5 @@ Original mockups and final SVG absent. Physical schema, exact API contracts, dep
 - README and changelog must continue to distinguish approved design from implemented software.
 - AGENTS.md requires approved scope, tenant isolation, actual test reporting and merge approval; no conflict with ADRs.
 ## Final approval package
-Approve or revise the ten proposals in the table above. For session rotation, proposed policy: rotate current session on authentication or explicit privilege elevation; authorization changes take effect for every device immediately via DB-backed checks, without forcing unrelated devices to log out. Password change/reset still revokes all sessions. Clarify that baseline Contributor cannot be reduced by Viewer grant (no explicit deny).
-After approval, synchronize product/access/auth/database documents, then review physical schema in ARCH-01. Missing graphics block visual acceptance, not backend architecture review. No merge without approval.
+All ten rules approved without objections. For session rotation, proposed policy: rotate current session on authentication or explicit privilege elevation; authorization changes take effect for every device immediately via DB-backed checks, without forcing unrelated devices to log out. Password change/reset still revokes all sessions. Clarify that baseline Contributor cannot be reduced by Viewer grant (no explicit deny).
+Product/access/auth/database documents synchronized in DOC-02; physical schema follows in ARCH-01. Missing graphics block visual acceptance, not backend architecture review. No merge without approval.
