@@ -23,4 +23,15 @@ The following are proposals, not approved product decisions:
 - Messaging: participant authorization, reply scope, deleted message tombstone, unread cursor, reconnect.
 - Database: clean migration, populated migration, constraints, backup/restore.
 ## Review limitations
-Original mockups and final SVG absent. Physical schema, exact API contracts, deployment provider and test implementation not yet available. No runtime tests performed. Do not mark implementation complete. Remaining design and development documents require final cross-check before merge.
+Original mockups and final SVG absent. Physical schema, exact API contracts, deployment provider and test implementation not yet available. No runtime tests performed. Do not mark implementation complete. Design and development text cross-check completed. Visual fidelity cannot be verified without original assets.
+
+## Design and development cross-check
+- Brand palette, 4px radius, Inter/Lucide, light/dark and restrained flat styling agree across design and agent instructions.
+- App Shell dimensions are consistent; 56px collapsed width and 45/55 auth split remain proposals. Mobile breakpoints and semantic neutral tokens are implementation details, not frozen values.
+- All 16 screens appear in the inventory and functional scope; original images and canonical logo remain missing. No visual acceptance claimed.
+- Roadmap covers v1.0 and separates v1.1. DOC-02 is a review gate before ARCH-01; runtime checks only become executable after INIT-01.
+- README and changelog must continue to distinguish approved design from implemented software.
+- AGENTS.md requires approved scope, tenant isolation, actual test reporting and merge approval; no conflict with ADRs.
+## Final approval package
+Approve or revise the ten proposals in the table above. For session rotation, proposed policy: rotate current session on authentication or explicit privilege elevation; authorization changes take effect for every device immediately via DB-backed checks, without forcing unrelated devices to log out. Password change/reset still revokes all sessions. Clarify that baseline Contributor cannot be reduced by Viewer grant (no explicit deny).
+After approval, synchronize product/access/auth/database documents, then review physical schema in ARCH-01. Missing graphics block visual acceptance, not backend architecture review. No merge without approval.
