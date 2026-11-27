@@ -1,0 +1,7 @@
+# Architecture v1.0
+Модульний моноліт: apps/web (Next.js), apps/api (NestJS), PostgreSQL 17. REST — основне API, Socket.IO — доставка подій після commit, не дублювати бізнес-логіку. Один backend instance на старті; rooms з авторизацією, revalidation, reconnect з REST refetch. TanStack Query — server state, Zustand — лише спільний client state. Next не дублює Nest services.
+Модулі: auth/users, teams/groups/invitations, projects/access, tasks/comments, time tracking, notifications, messages, search, storage. Межі модулів уточнити при scaffolding, без універсальних абстракцій.
+StorageModule: local filesystem у dev, persistent gitignored directory; production R2 кандидат. Метадані PostgreSQL, UUID storage keys, приватний доступ через backend, 20 MB/file, 10 files/upload, 1 GB/team. JPEG PNG WebP GIF PDF DOCX XLSX PPTX TXT CSV ZIP; перевірка фактичного типу, розміру, квоти, прав; без SVG HTML executable. Не розпаковувати архіви автоматично. Врахувати атомарність квоти та очищення orphan files.
+UTC timestamps (timestamptz), timezone користувача, 24h, понеділок, date-only deadlines окремим типом. Таймер серверний, DB uniqueness.
+Українська v1.0: next-intl, модульні JSON ключі, стабільні backend error codes; без runtime запису файлів та DB overrides до v1.1.
+Production provider не зафіксований: Vercel frontend, Railway/VPS backend з довгими WebSocket, managed PG, R2, Resend — кандидати. Перевірити same-origin routing, TLS, backups/restore, quotas та тарифи перед deploy. Docker Compose dev; GitHub Actions CI.
