@@ -1,5 +1,5 @@
 # Roadmap
-- DOC-01: product/design/technical/development docs, review and original mockup assets.
+- DOC-01/02: text foundation and review completed; original mockup assets pending before visual implementation.
 - ARCH-01: review logical DB model, unresolved implementation rules, constraints, API/module boundaries.
 - INIT-01: pnpm/turbo scaffold, pinned dependencies, Docker PG, CI, lint/typecheck/build/test.
 - P0: design system, App Shell, auth, teams/groups/access, projects/tasks Kanban/List.
