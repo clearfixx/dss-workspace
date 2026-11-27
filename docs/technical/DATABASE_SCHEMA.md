@@ -17,10 +17,10 @@
 | Comment | taskId, authorId, body, timestamps |
 | PinnedTask | userId, taskId unique pair |
 | TimeEntry | userId, taskId, startedAt, endedAt nullable |
-| Conversation / Participant | team/project or DM scope, authorized participants |
+| Conversation / Participant | team/project or DM scope, authorized participants; per-user read cursor |
 | Message | conversationId, authorId, replyToId, body, editedAt, deletedAt |
 | Notification | recipientId, teamId, type, target, readAt, createdAt |
-| Attachment | teamId, uploaderId, storageKey unique, originalName, MIME, bytes, authorized parent |
+| Attachment | teamId, uploaderId, storageKey unique, originalName, MIME, bytes, exactly one explicit parent FK |
 | Activity | actorId, teamId, action, target, timestamp, safe metadata |
 ## Invariants
 Один Owner на команду: transfer атомарний; заборонити orphan team. Один активний TimeEntry на user через partial unique index WHERE endedAt IS NULL (SQL migration за потреби); endedAt >= startedAt. Усі project/status/task/label/group/grant зв'язки мають належати відповідному tenant; composite FK або еквівалентні DB constraints плюс service validation. Не видаляти історію при завершенні membership. Архівований project read-only. Quota storage перевіряється конкурентно без перевищення.
@@ -28,4 +28,4 @@ UTC timestamptz, date-only deadline через date; взаємну виключ
 ## Index plan
 Membership(userId,teamId), grants by subject/project, Task(projectId,statusId,position), Task(assigneeId,dueDate), Comment(taskId,createdAt), TimeEntry(userId,startedAt), Message(conversationId,createdAt), Notification(recipientId,readAt,createdAt), Attachment(teamId), Session(userId,expiresAt). Остаточні індекси за фактичними query patterns; не дублювати unique indexes.
 ## Review gates
-Визначити default Team project role, invitation reuse, membership removal/timer behavior, DM scope, attachment parent FK, retention/delete cascades, ordering strategy, identifiers, exact column types. Міграції тестувати на чистій та наповненій БД; backup/restore перед production. Не реалізовувати v1.1 schema наперед.
+R-01—R-10 затверджено: Contributor baseline, single-use invites, atomic membership termination and timer stop, team-scoped DM, per-user read cursor, stop timers before archive, exactly one attachment parent, single Owner, mutually exclusive deadline types, immediate permission revalidation. ARCH-01 визначає фізичні FK, retention/delete cascades, ordering strategy, identifiers, exact column types. Міграції тестувати на чистій та наповненій БД; backup/restore перед production. Не реалізовувати v1.1 schema наперед.
