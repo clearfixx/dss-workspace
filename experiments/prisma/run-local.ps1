@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 function Invoke-Step([string]$Name, [scriptblock]$Action) {
     Write-Host "=== $Name ==="
-    & $Action
+    & $Action 2>&1 | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) { throw "$Name failed: $LASTEXITCODE" }
 }
 Invoke-Step 'Docker engine' { docker info --format '{{.ServerVersion}}' }
@@ -15,6 +15,7 @@ foreach ($version in @(7,8)) {
     Start-Transcript -Path $log -Force
     $status = 'failed'
     try {
+        foreach ($artifact in @("migrations","generated",".prisma")) { $target = Join-Path $dir $artifact; if (Test-Path $target) { Remove-Item $target -Recurse -Force } }
         Copy-Item "$PSScriptRoot/schema.prisma" $dir -Force
         Copy-Item "$PSScriptRoot/v$version.config.ts" "$dir/prisma.config.ts" -Force
         Copy-Item "$PSScriptRoot/smoke-v$version.ts" $dir -Force
@@ -31,7 +32,7 @@ foreach ($version in @(7,8)) {
             "allowBuilds:`n  esbuild: true"
         }
         $policy | Set-Content pnpm-workspace.yaml -Encoding ascii
-        $env:CI = 'true'
+        $env:CI = 'false'
         if ($version -eq 7) {
             Invoke-Step 'Install v7' { pnpm add -E prisma@7.10.1 @prisma/client@7.10.1 @prisma/adapter-pg@7.10.1 pg tsx typescript }
             Invoke-Step 'Migration' { pnpm exec prisma migrate dev --name init }
