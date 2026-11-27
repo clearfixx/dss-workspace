@@ -49,7 +49,7 @@ Prisma 7.10.1 and Socket.IO are approved. See [frozen stack](docs/technical/TECH
 
 - [x] Product concept
 - [x] Brand and design concepts
-- [ ] Functional documentation
+- [x] Functional documentation
 - [ ] Technical architecture and database design
 - [ ] Repository scaffolding
 - [ ] First working release
@@ -69,7 +69,7 @@ The application has not been scaffolded yet. Installation and local development 
 - [Roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
 
-Foundation documents are drafted for review; the application is not implemented.
+Text foundation reviewed and approved; physical database design and original visual assets remain pending. The application is not implemented.
 
 ## Contributing
 
