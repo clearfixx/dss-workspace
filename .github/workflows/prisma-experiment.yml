@@ -1,0 +1,55 @@
+name: Prisma experiment
+on:
+  push:
+    branches: [experiment/prisma-8]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [7, 8]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: experiment
+          POSTGRES_PASSWORD: experiment
+          POSTGRES_DB: experiment
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U experiment"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: experiments/prisma
+    env:
+      DATABASE_URL: postgresql://experiment:experiment@localhost:5432/experiment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm init -y && npm pkg set type=module
+      - if: matrix.version == 7
+        run: |
+          npm install --save-exact prisma@7.10.1 @prisma/client@7.10.1 @prisma/adapter-pg@7.10.1 pg tsx typescript
+          npx prisma --version
+          npx prisma migrate dev --config v7.config.ts --name init
+          npx prisma generate --config v7.config.ts
+          npx tsx smoke-v7.ts
+      - if: matrix.version == 8
+        run: |
+          npm install --save-exact prisma@8.0.0-rc.36 @prisma/orm-postgres@8.0.0-rc.25 pg tsx typescript @types/pg
+          npx prisma --version
+          cp v8.config.ts prisma.config.ts
+          npx prisma contract emit
+          npx prisma migration plan --name init
+          npx prisma db migrate
+          timeout 60s npx tsx smoke-v8.ts
