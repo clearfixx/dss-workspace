@@ -1,4 +1,4 @@
-// ARCH-01 P0 draft; not yet validated or migrated.
+// ARCH-01 v1.0 draft; not yet validated or migrated.
 generator client {
   provider = "prisma-client"
   output = "./generated/client"
@@ -38,6 +38,9 @@ model User {
   tokens AccountToken[]
   timeEntries TimeEntry[]
   pinnedTasks PinnedTask[]
+  notifications Notification[]
+  displayName String? @map("display_name")
+  preferences Json @default("{}")
   @@map("user")
 }
 
@@ -74,6 +77,9 @@ model Team {
   memberships Membership[]
   groups Group[]
   projects Project[]
+  conversations Conversation[]
+  attachments Attachment[]
+  activities Activity[]
   invitations Invitation[]
   @@map("team")
 }
@@ -90,6 +96,12 @@ model Membership {
   groups GroupMember[]
   grants ProjectUserGrant[]
   invitations Invitation[]
+  dmLow Conversation[] @relation("DmLow")
+  dmHigh Conversation[] @relation("DmHigh")
+  messages Message[]
+  cursors ReadCursor[]
+  uploads Attachment[]
+  activities Activity[]
   authoredTasks Task[] @relation("TaskAuthor")
   assignedTasks Task[] @relation("TaskAssignee")
   comments Comment[]
@@ -148,6 +160,7 @@ model Project {
   name String
   visibility ProjectVisibility @default(TEAM)
   archivedAt DateTime? @db.Timestamptz(3) @map("archived_at")
+  conversations Conversation[]
   statuses Status[]
   tasks Task[]
   labels Label[]
@@ -228,6 +241,7 @@ model Task {
   comments Comment[]
   timeEntries TimeEntry[]
   pinnedBy PinnedTask[]
+  attachments Attachment[]
   @@unique([projectId, id])
   @@unique([teamId, id])
   @@index([projectId, statusId, position])
@@ -268,6 +282,7 @@ model Comment {
   createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
   updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
   @@unique([teamId, id])
+  attachments Attachment[]
   @@index([taskId, createdAt])
   @@map("comment")
 }
@@ -292,4 +307,117 @@ model PinnedTask {
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   @@id([userId, taskId])
   @@map("pinned_task")
+}
+
+enum ConversationKind {
+  TEAM
+  PROJECT
+  DM
+}
+
+model Conversation {
+  id String @id @default(uuid()) @db.Uuid
+  teamId String @db.Uuid @map("team_id")
+  team Team @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  kind ConversationKind
+  projectId String? @db.Uuid @map("project_id")
+  project Project? @relation(fields: [teamId, projectId], references: [teamId, id], onDelete: Restrict)
+  dmLowId String? @db.Uuid @map("dm_low_id")
+  dmHighId String? @db.Uuid @map("dm_high_id")
+  dmLow Membership? @relation("DmLow", fields: [teamId, dmLowId], references: [teamId, id], onDelete: Restrict)
+  dmHigh Membership? @relation("DmHigh", fields: [teamId, dmHighId], references: [teamId, id], onDelete: Restrict)
+  nextSequence BigInt @default(0) @map("next_sequence")
+  messages Message[]
+  cursors ReadCursor[]
+  @@unique([teamId, id])
+  @@map("conversation")
+}
+
+model Message {
+  id String @id @default(uuid()) @db.Uuid
+  teamId String @db.Uuid @map("team_id")
+  conversationId String @db.Uuid @map("conversation_id")
+  authorId String @db.Uuid @map("author_id")
+  conversation Conversation @relation(fields: [teamId, conversationId], references: [teamId, id], onDelete: Restrict)
+  author Membership @relation(fields: [teamId, authorId], references: [teamId, id], onDelete: Restrict)
+  sequence BigInt
+  replyToId String? @db.Uuid @map("reply_to_id")
+  replyTo Message? @relation("MessageReplies", fields: [conversationId, replyToId], references: [conversationId, id], onDelete: Restrict)
+  replies Message[] @relation("MessageReplies")
+  body String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  editedAt DateTime? @db.Timestamptz(3) @map("edited_at")
+  deletedAt DateTime? @db.Timestamptz(3) @map("deleted_at")
+  attachments Attachment[]
+  readBy ReadCursor[]
+  @@unique([conversationId, id])
+  @@unique([conversationId, sequence])
+  @@unique([teamId, id])
+  @@map("message")
+}
+
+model ReadCursor {
+  teamId String @db.Uuid @map("team_id")
+  conversationId String @db.Uuid @map("conversation_id")
+  membershipId String @db.Uuid @map("membership_id")
+  conversation Conversation @relation(fields: [teamId, conversationId], references: [teamId, id], onDelete: Restrict)
+  membership Membership @relation(fields: [teamId, membershipId], references: [teamId, id], onDelete: Restrict)
+  lastSequence BigInt @map("last_sequence")
+  lastMessage Message @relation(fields: [conversationId, lastSequence], references: [conversationId, sequence], onDelete: Restrict)
+  @@id([conversationId, membershipId])
+  @@map("read_cursor")
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  recipientId String @db.Uuid @map("recipient_id")
+  recipient User @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  teamId String @db.Uuid @map("team_id")
+  kind String
+  targetId String @db.Uuid @map("target_id")
+  targetKind String @map("target_kind")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  readAt DateTime? @db.Timestamptz(3) @map("read_at")
+  @@index([recipientId, readAt, createdAt])
+  @@index([teamId])
+  @@map("notification")
+}
+
+model Attachment {
+  id String @id @default(uuid()) @db.Uuid
+  teamId String @db.Uuid @map("team_id")
+  uploaderId String @db.Uuid @map("uploader_id")
+  team Team @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  uploader Membership @relation(fields: [teamId, uploaderId], references: [teamId, id], onDelete: Restrict)
+  taskId String? @db.Uuid @map("task_id")
+  commentId String? @db.Uuid @map("comment_id")
+  messageId String? @db.Uuid @map("message_id")
+  task Task? @relation(fields: [teamId, taskId], references: [teamId, id], onDelete: Restrict)
+  comment Comment? @relation(fields: [teamId, commentId], references: [teamId, id], onDelete: Restrict)
+  message Message? @relation(fields: [teamId, messageId], references: [teamId, id], onDelete: Restrict)
+  storageKey String @unique @db.Uuid @map("storage_key")
+  originalName String @map("original_name")
+  mimeType String @map("mime_type")
+  sizeBytes BigInt @map("size_bytes")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  @@index([teamId])
+  @@index([taskId])
+  @@index([commentId])
+  @@index([messageId])
+  @@map("attachment")
+}
+
+model Activity {
+  id String @id @default(uuid()) @db.Uuid
+  teamId String @db.Uuid @map("team_id")
+  actorId String @db.Uuid @map("actor_id")
+  team Team @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  actor Membership @relation(fields: [teamId, actorId], references: [teamId, id], onDelete: Restrict)
+  action String
+  targetKind String @map("target_kind")
+  targetId String @db.Uuid @map("target_id")
+  metadata Json @default("{}")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  @@index([teamId, createdAt])
+  @@map("activity")
 }
