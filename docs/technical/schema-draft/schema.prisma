@@ -36,6 +36,8 @@ model User {
   sessions Session[]
   memberships Membership[]
   tokens AccountToken[]
+  timeEntries TimeEntry[]
+  pinnedTasks PinnedTask[]
   @@map("user")
 }
 
@@ -88,6 +90,9 @@ model Membership {
   groups GroupMember[]
   grants ProjectUserGrant[]
   invitations Invitation[]
+  authoredTasks Task[] @relation("TaskAuthor")
+  assignedTasks Task[] @relation("TaskAssignee")
+  comments Comment[]
   @@unique([teamId, userId])
   @@unique([teamId, id])
   @@index([userId])
@@ -143,6 +148,9 @@ model Project {
   name String
   visibility ProjectVisibility @default(TEAM)
   archivedAt DateTime? @db.Timestamptz(3) @map("archived_at")
+  statuses Status[]
+  tasks Task[]
+  labels Label[]
   userGrants ProjectUserGrant[]
   groupGrants ProjectGroupGrant[]
   @@unique([teamId, id])
@@ -175,4 +183,113 @@ model ProjectGroupGrant {
   @@unique([projectId, groupId])
   @@index([teamId, groupId])
   @@map("project_group_grant")
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model Status {
+  id String @id @default(uuid()) @db.Uuid
+  projectId String @db.Uuid @map("project_id")
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  name String
+  position Int
+  tasks Task[]
+  @@unique([projectId, id])
+  @@index([projectId, position])
+  @@map("status")
+}
+
+model Task {
+  id String @id @default(uuid()) @db.Uuid
+  teamId String @db.Uuid @map("team_id")
+  projectId String @db.Uuid @map("project_id")
+  statusId String @db.Uuid @map("status_id")
+  authorId String @db.Uuid @map("author_id")
+  assigneeId String? @db.Uuid @map("assignee_id")
+  project Project @relation(fields: [teamId, projectId], references: [teamId, id], onDelete: Restrict)
+  status Status @relation(fields: [projectId, statusId], references: [projectId, id], onDelete: Restrict)
+  author Membership @relation("TaskAuthor", fields: [teamId, authorId], references: [teamId, id], onDelete: Restrict)
+  assignee Membership? @relation("TaskAssignee", fields: [teamId, assigneeId], references: [teamId, id], onDelete: Restrict)
+  title String
+  description String?
+  priority TaskPriority @default(NORMAL)
+  position Int
+  dueDate DateTime? @db.Date @map("due_date")
+  dueAt DateTime? @db.Timestamptz(3) @map("due_at")
+  archivedAt DateTime? @db.Timestamptz(3) @map("archived_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  labels TaskLabel[]
+  comments Comment[]
+  timeEntries TimeEntry[]
+  pinnedBy PinnedTask[]
+  @@unique([projectId, id])
+  @@unique([teamId, id])
+  @@index([projectId, statusId, position])
+  @@index([teamId, assigneeId, dueDate])
+  @@map("task")
+}
+
+model Label {
+  id String @id @default(uuid()) @db.Uuid
+  projectId String @db.Uuid @map("project_id")
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  name String
+  tasks TaskLabel[]
+  @@unique([projectId, id])
+  @@unique([projectId, name])
+  @@map("label")
+}
+
+model TaskLabel {
+  projectId String @db.Uuid @map("project_id")
+  taskId String @db.Uuid @map("task_id")
+  labelId String @db.Uuid @map("label_id")
+  task Task @relation(fields: [projectId, taskId], references: [projectId, id], onDelete: Cascade)
+  label Label @relation(fields: [projectId, labelId], references: [projectId, id], onDelete: Cascade)
+  @@id([taskId, labelId])
+  @@index([projectId, labelId])
+  @@map("task_label")
+}
+
+model Comment {
+  id String @id @default(uuid()) @db.Uuid
+  teamId String @db.Uuid @map("team_id")
+  taskId String @db.Uuid @map("task_id")
+  authorId String @db.Uuid @map("author_id")
+  task Task @relation(fields: [teamId, taskId], references: [teamId, id], onDelete: Restrict)
+  author Membership @relation(fields: [teamId, authorId], references: [teamId, id], onDelete: Restrict)
+  body String
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  @@unique([teamId, id])
+  @@index([taskId, createdAt])
+  @@map("comment")
+}
+
+model TimeEntry {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid @map("user_id")
+  taskId String @db.Uuid @map("task_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  startedAt DateTime @default(now()) @db.Timestamptz(3) @map("started_at")
+  endedAt DateTime? @db.Timestamptz(3) @map("ended_at")
+  @@index([userId, startedAt])
+  @@index([taskId])
+  @@map("time_entry")
+}
+
+model PinnedTask {
+  userId String @db.Uuid @map("user_id")
+  taskId String @db.Uuid @map("task_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  @@id([userId, taskId])
+  @@map("pinned_task")
 }
