@@ -1,3 +1,7 @@
 node_modules/
 generated/
 .env
+
+.local/
+report*.txt
+report.json
