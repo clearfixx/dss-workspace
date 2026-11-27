@@ -24,6 +24,14 @@ foreach ($version in @(7,8)) {
         Invoke-Step 'Reset test database' { docker compose -f "$PSScriptRoot/compose.yaml" -p dss-prisma-exp01 exec -T postgres dropdb -U experiment --if-exists "experiment_v$version" }
         Invoke-Step 'Create test database' { docker compose -f "$PSScriptRoot/compose.yaml" -p dss-prisma-exp01 exec -T postgres createdb -U experiment "experiment_v$version" }
         if (!(Test-Path package.json)) { '{"name":"prisma-experiment","private":true,"type":"module"}' | Set-Content package.json -Encoding ascii }
+        # Explicit per-package build policy; never enable arbitrary dependency scripts.
+        $policy = if ($version -eq 7) {
+            "allowBuilds:`n  '@prisma/engines': true`n  prisma: true`n  esbuild: true"
+        } else {
+            "allowBuilds:`n  esbuild: true"
+        }
+        $policy | Set-Content pnpm-workspace.yaml -Encoding ascii
+        $env:CI = 'true'
         if ($version -eq 7) {
             Invoke-Step 'Install v7' { pnpm add -E prisma@7.10.1 @prisma/client@7.10.1 @prisma/adapter-pg@7.10.1 pg tsx typescript }
             Invoke-Step 'Migration' { pnpm exec prisma migrate dev --name init }
