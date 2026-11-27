@@ -1,0 +1,178 @@
+// ARCH-01 P0 draft; not yet validated or migrated.
+generator client {
+  provider = "prisma-client"
+  output = "./generated/client"
+}
+datasource db {
+  provider = "postgresql"
+}
+enum TeamRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum ProjectRole {
+  MANAGER
+  CONTRIBUTOR
+  VIEWER
+}
+
+enum ProjectVisibility {
+  TEAM
+  RESTRICTED
+}
+
+enum AccountTokenKind {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  email String @unique
+  passwordHash String @map("password_hash")
+  verifiedAt DateTime? @db.Timestamptz(3) @map("verified_at")
+  sessions Session[]
+  memberships Membership[]
+  tokens AccountToken[]
+  @@map("user")
+}
+
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  userId String @db.Uuid @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String @unique @map("token_hash")
+  userAgent String? @map("user_agent")
+  lastActivityAt DateTime @default(now()) @db.Timestamptz(3) @map("last_activity_at")
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+  revokedAt DateTime? @db.Timestamptz(3) @map("revoked_at")
+  @@index([userId, expiresAt])
+  @@map("session")
+}
+
+model AccountToken {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  userId String @db.Uuid @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind AccountTokenKind
+  tokenHash String @unique @map("token_hash")
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+  consumedAt DateTime? @db.Timestamptz(3) @map("consumed_at")
+  @@map("account_token")
+}
+
+model Team {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  name String
+  memberships Membership[]
+  groups Group[]
+  projects Project[]
+  invitations Invitation[]
+  @@map("team")
+}
+
+model Membership {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  teamId String @db.Uuid @map("team_id")
+  userId String @db.Uuid @map("user_id")
+  team Team @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role TeamRole @default(MEMBER)
+  endedAt DateTime? @db.Timestamptz(3) @map("ended_at")
+  groups GroupMember[]
+  grants ProjectUserGrant[]
+  invitations Invitation[]
+  @@unique([teamId, userId])
+  @@unique([teamId, id])
+  @@index([userId])
+  @@map("membership")
+}
+
+model Group {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  teamId String @db.Uuid @map("team_id")
+  team Team @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  name String
+  members GroupMember[]
+  grants ProjectGroupGrant[]
+  @@unique([teamId, id])
+  @@unique([teamId, name])
+  @@map("group")
+}
+
+model GroupMember {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  teamId String @db.Uuid @map("team_id")
+  groupId String @db.Uuid @map("group_id")
+  membershipId String @db.Uuid @map("membership_id")
+  group Group @relation(fields: [teamId, groupId], references: [teamId, id], onDelete: Cascade)
+  membership Membership @relation(fields: [teamId, membershipId], references: [teamId, id], onDelete: Restrict)
+  @@unique([groupId, membershipId])
+  @@index([teamId, membershipId])
+  @@map("group_member")
+}
+
+model Invitation {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  teamId String @db.Uuid @map("team_id")
+  creatorId String @db.Uuid @map("creator_id")
+  team Team @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  creator Membership @relation(fields: [teamId, creatorId], references: [teamId, id], onDelete: Restrict)
+  tokenHash String @unique @map("token_hash")
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+  revokedAt DateTime? @db.Timestamptz(3) @map("revoked_at")
+  consumedAt DateTime? @db.Timestamptz(3) @map("consumed_at")
+  @@index([teamId, expiresAt])
+  @@map("invitation")
+}
+
+model Project {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  teamId String @db.Uuid @map("team_id")
+  team Team @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  name String
+  visibility ProjectVisibility @default(TEAM)
+  archivedAt DateTime? @db.Timestamptz(3) @map("archived_at")
+  userGrants ProjectUserGrant[]
+  groupGrants ProjectGroupGrant[]
+  @@unique([teamId, id])
+  @@map("project")
+}
+
+model ProjectUserGrant {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  teamId String @db.Uuid @map("team_id")
+  projectId String @db.Uuid @map("project_id")
+  membershipId String @db.Uuid @map("membership_id")
+  project Project @relation(fields: [teamId, projectId], references: [teamId, id], onDelete: Cascade)
+  membership Membership @relation(fields: [teamId, membershipId], references: [teamId, id], onDelete: Restrict)
+  role ProjectRole
+  @@unique([projectId, membershipId])
+  @@index([teamId, membershipId])
+  @@map("project_user_grant")
+}
+
+model ProjectGroupGrant {
+  id String @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  teamId String @db.Uuid @map("team_id")
+  projectId String @db.Uuid @map("project_id")
+  groupId String @db.Uuid @map("group_id")
+  project Project @relation(fields: [teamId, projectId], references: [teamId, id], onDelete: Cascade)
+  group Group @relation(fields: [teamId, groupId], references: [teamId, id], onDelete: Cascade)
+  role ProjectRole
+  @@unique([projectId, groupId])
+  @@index([teamId, groupId])
+  @@map("project_group_grant")
+}
