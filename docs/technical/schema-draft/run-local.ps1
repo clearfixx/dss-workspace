@@ -21,3 +21,5 @@ foreach ($file in @('.local/initial.sql','constraints.sql','smoke.sql')) {
     if ($LASTEXITCODE -ne 0) { throw "SQL failed: $file" }
 }
 Write-Host 'PASS: schema validation, client generation, initial DDL and SQL smoke tests.'
+
+Invoke-Checked 'node' @('concurrency.mjs')
