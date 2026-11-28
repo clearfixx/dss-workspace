@@ -1,0 +1,3 @@
+# Design System
+Flat + soft Material: невеликі тіні, без декоративних material animations. Базовий radius 4px. Світла та темна теми, семантичні токени кольорів, Inter, Lucide, Tailwind 4, shadcn/ui. Брендові кольори визначено в BRAND_IDENTITY.md; нейтральні та семантичні токени уточнити при реалізації з перевіркою контрасту.
+Компоненти: button, input, select, checkbox, dialog, dropdown, tabs, badge, table, pagination, card, tooltip, skeleton, empty/error state, toast. Видимий focus, клавіатурна навігація, accessible labels, reduced motion. Не копіювати артефакти генерації мокапів. Не створювати паралельний UI kit поверх shadcn без потреби.

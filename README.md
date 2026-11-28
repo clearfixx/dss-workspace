@@ -43,13 +43,13 @@ A restrained, accessible interface with light and dark themes, deep purple brand
 
 The planned stack includes Next.js, NestJS, TypeScript, PostgreSQL, Prisma ORM, Tailwind CSS, shadcn/ui, TanStack Query, Zustand, dnd-kit, pnpm and Turborepo.
 
-Prisma major version and real-time transport will be finalized before implementation based on stability, required functionality and implementation simplicity.
+Prisma 7.10.1 and Socket.IO are approved. See [frozen stack](docs/technical/TECH_STACK.md) and [ORM decision](docs/decisions/ADR-001-ORM.md).
 
 ## Development status
 
 - [x] Product concept
 - [x] Brand and design concepts
-- [ ] Functional documentation
+- [x] Functional documentation
 - [ ] Technical architecture and database design
 - [ ] Repository scaffolding
 - [ ] First working release
@@ -60,11 +60,20 @@ The application has not been scaffolded yet. Installation and local development 
 
 ## Documentation
 
-Product, design and technical specifications will be maintained under `docs/` as they are prepared.
+- [Product specification](docs/product/PRODUCT_SPEC.md)
+- [Functional specification](docs/product/FUNCTIONAL_SPEC.md)
+- [Access control](docs/product/ACCESS_CONTROL.md)
+- [Design system](docs/design/DESIGN_SYSTEM.md)
+- [Architecture](docs/technical/ARCHITECTURE.md)
+- [Database design](docs/technical/DATABASE_SCHEMA.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Agent instructions](AGENTS.md)
+
+Text foundation reviewed and approved; physical database design and original visual assets remain pending. The application is not implemented.
 
 ## Contributing
 
-Development follows a simplicity-first approach. Contribution and agent guidelines will be added before implementation.
+Development follows a simplicity-first approach. See [agent guidelines](AGENTS.md).
 
 ## License
 

@@ -1,0 +1,5 @@
+# Agent instructions — DSS Workspace
+Read docs/product, docs/design, docs/technical, docs/decisions and docs/ROADMAP.md before changes. Approved v1.0 scope and frozen stack are authoritative; ask before changing them. Mark unresolved details explicitly.
+KISS, YAGNI, pragmatic DRY. Modular monolith, REST plus Socket.IO events, no duplicate business logic, no speculative abstractions, no v1.1 implementation. Security and data integrity are non-negotiable. Enforce tenant access server-side and test negative paths. No secrets in git/logs.
+Work in logical feature branches and coherent commits; preserve unrelated work. Before merge run pnpm lint, typecheck, tests, build and relevant E2E once scripts exist. Report actual results, blockers and assumptions; never claim unrun tests passed. Main stays stable. Do not merge without approval.
+Use approved mockups, no gratuitous animations/glow/gradients, preserve light/dark and responsive accessibility. Ukrainian UI, English identifiers, stable translation keys. Update docs when approved behavior changes. Do not invent missing mockups.

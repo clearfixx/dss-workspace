@@ -1,0 +1,21 @@
+{
+  "name": "dss-schema-validation",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "validate": "prisma validate",
+    "generate": "prisma generate",
+    "diff": "prisma migrate diff --from-empty --to-schema schema.prisma --script"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1",
+    "typescript": "^5.9.3",
+    "@types/node": "^24.0.0"
+  },
+  "dependencies": {
+    "@prisma/client": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "pg": "^8.16.0"
+  }
+}

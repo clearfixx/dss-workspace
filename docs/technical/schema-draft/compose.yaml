@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: schema_test
+      POSTGRES_PASSWORD: schema_test_local
+      POSTGRES_DB: schema_test
+    ports:
+      - "127.0.0.1:55433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U schema_test -d schema_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
