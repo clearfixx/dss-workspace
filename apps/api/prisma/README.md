@@ -1,0 +1,2 @@
+# Initial database migration
+The schema is copied from the validated ARCH-01 baseline, with generator output adjusted for NestJS. The custom constraints are not automatically applied by Prisma. Before first deployment, generate a create-only migration against a dedicated local development database, append constraints.sql to its migration.sql, review and commit it, then apply and verify it. Do not use db push as a substitute. No tracked migration has been generated yet.
