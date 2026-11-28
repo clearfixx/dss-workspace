@@ -1,0 +1,2 @@
+# Frontend foundation
+Next.js App Router, Tailwind 4, shadcn-compatible Button, local Inter font, next-intl Ukrainian messages and next-themes. The root page is a temporary scaffold, not the approved landing page. API_ORIGIN is server-side and must be configured at build/deployment; browser calls use /api. Cookie/CSRF proxy behavior must be verified with authentication. Palette and contrast require visual/accessibility acceptance. No v1.1 language manager or business screens are implemented.
